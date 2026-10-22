@@ -19,6 +19,10 @@ func NewService(repo RepoInterface) *Service {
 }
 
 func (s *Service) CreateUser(ctx context.Context, telegramID int64, name string) error {
+	if telegramID == 0 || telegramID < 0 {
+		return domain.ErrInvalidID
+	}
+
 	if len(name) > 100 {
 		return domain.ErrTooLongName
 	}
