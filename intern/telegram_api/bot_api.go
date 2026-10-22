@@ -40,9 +40,9 @@ func (b *Bot) RegisterHandlers() {
 		}
 		switch text {
 		case "папки":
-			return c.Send("Отправь мне файл и в подписи укажи папку")
-		case "поместить сообщение":
 			return c.Send("Вот твои папки...")
+		case "поместить сообщение":
+			return c.Send("Отправь мне файл и в подписи укажи папку")
 		case "переименовать":
 			return c.Send("Я бот для хранения файлов по папкам")
 		case "создать":
@@ -78,7 +78,7 @@ func (b *Bot) startChat(c telebot.Context) error {
 	)
 	if err != nil {
 		if errors.Is(err, domain.ErrUserExists) {
-			return c.Send("Ты уже зарегистрирован!", menu) // Передаем меню и здесь!
+			return c.Send("Ты уже зарегистрирован!", menu)
 		}
 		return c.Send("Произошла непредвиденная поломка. Передай админу(ссылка в шапке) текст ошибки: " + err.Error())
 	}
