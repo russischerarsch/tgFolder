@@ -22,7 +22,9 @@ func (s *Service) CreateUser(ctx context.Context, telegramID int64, name string)
 	if telegramID == 0 || telegramID < 0 {
 		return domain.ErrInvalidID
 	}
-
+	if name == "" {
+		return domain.ErrNoName
+	}
 	if len(name) > 100 {
 		return domain.ErrTooLongName
 	}
