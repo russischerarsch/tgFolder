@@ -8,6 +8,9 @@ import (
 
 type RepoInterface interface {
 	CreateUser(ctx context.Context, u domain.User) error
+	PutMessage(ctx context.Context, userID, chatID, messageID, folderID int) error
+	CreateFolder(ctx context.Context, userID int, name string) error
+	GetFolders(ctx context.Context, userID int) ([]domain.Folder, error)
 }
 
 type Service struct {
@@ -18,7 +21,7 @@ func NewService(repo RepoInterface) *Service {
 	return &Service{repo: repo}
 }
 
-func (s *Service) CreateUser(ctx context.Context, telegramID int64, name string) error {
+func (s *Service) CreateUser(ctx context.Context, telegramID int, name string) error {
 	if telegramID == 0 || telegramID < 0 {
 		return domain.ErrInvalidID
 	}
@@ -37,4 +40,24 @@ func (s *Service) CreateUser(ctx context.Context, telegramID int64, name string)
 		return err
 	}
 	return nil
+}
+func (s *Service) PutMessage(ctx context.Context, userID, chatID, messageID, folderID int) error {
+	err := s.repo.PutMessage(ctx, userID, chatID, messageID, folderID)
+	return err
+}
+
+func (s *Service) CreateFolder(ctx context.Context, userID int, name string) error {
+	if len(name) > 25 {
+		return domain.ErrFolderNameTooLong
+	}
+	err := s.repo.CreateFolder(ctx, userID, name)
+	return err
+}
+
+func (s *Service) GetFolders(ctx context.Context, userID int) ([]domain.Folder, error) {
+	folders, err := s.repo.GetFolders(ctx, userID)
+	if err != nil {
+		return nil, err
+	}
+	return folders, nil
 }

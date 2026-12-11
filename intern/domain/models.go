@@ -8,3 +8,9 @@ type User struct {
 	Name        string
 	CreatedAt   time.Time
 }
+
+type Folder struct {
+	ID     int64
+	UserID int64
+	Name   string
+}

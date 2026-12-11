@@ -17,7 +17,7 @@ func TestCreateUser_success(t *testing.T) {
 	testCases := []struct {
 		CaseName   string
 		Name       string
-		TelegramID int64
+		TelegramID int
 		WantErr    error
 	}{
 		{

@@ -12,7 +12,10 @@ import (
 )
 
 type ServiceInterface interface {
-	CreateUser(ctx context.Context, telegramID int64, name string) error
+	CreateUser(ctx context.Context, telegramID int, name string) error
+	PutMessage(ctx context.Context, userID, chatID, messageID, folderID int) error
+	CreateFolder(ctx context.Context, userID int, name string) error
+	GetFolders(ctx context.Context, userID int) ([]domain.Folder, error)
 }
 type Bot struct {
 	Service     ServiceInterface
@@ -30,7 +33,7 @@ func NewBot(service ServiceInterface, token string) (*Bot, error) {
 	return &Bot{Service: service, TelegramAPI: b}, nil
 }
 
-func (b *Bot) RegisterHandlers() {
+func (b *Bot) RegisterHandlers(bot Bot) {
 	b.TelegramAPI.Handle("/start", b.startChat)
 
 	b.TelegramAPI.Handle(telebot.OnText, func(c telebot.Context) error {
@@ -40,9 +43,10 @@ func (b *Bot) RegisterHandlers() {
 		}
 		switch text {
 		case "папки":
-			return c.Send("Вот твои папки...")
-		case "поместить сообщение":
-			return c.Send("Отправь мне файл и в подписи укажи папку")
+			c.Send("Вот твои папки...")
+
+		case "определить сообщение в папку":
+			return c.Send("В какую папку хочешь поместить сообщение")
 		case "переименовать":
 			return c.Send("Я бот для хранения файлов по папкам")
 		case "создать":
@@ -56,9 +60,9 @@ func (b *Bot) RegisterHandlers() {
 
 func (b *Bot) startChat(c telebot.Context) error {
 	ctx := context.Background()
-	err := b.Service.CreateUser(ctx, c.Sender().ID, c.Sender().FirstName)
+	err := b.Service.CreateUser(ctx, int(c.Sender().ID), c.Sender().FirstName)
 	if err != nil {
-		if errors.Is(err, domain.ErrUserExists) {
+		if errors.Is(err, domain.ErrAlreadyExists) {
 			return c.Send("Ты уже зарегестрирован!")
 		}
 		return c.Send("Произошла непредвиденная поломка. Передай админу(ссылка в шапке) текст ошибки: " + err.Error())
@@ -77,7 +81,7 @@ func (b *Bot) startChat(c telebot.Context) error {
 		menu.Row(btNew, btSet, btRm),
 	)
 	if err != nil {
-		if errors.Is(err, domain.ErrUserExists) {
+		if errors.Is(err, domain.ErrAlreadyExists) {
 			return c.Send("Ты уже зарегистрирован!", menu)
 		}
 		return c.Send("Произошла непредвиденная поломка. Передай админу(ссылка в шапке) текст ошибки: " + err.Error())
