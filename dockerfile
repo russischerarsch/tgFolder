@@ -18,5 +18,7 @@ COPY --from=builder /run-app /app/run-app
 COPY --from=builder /usr/src/app/migrations /app/migrations
 
 WORKDIR /app
+CMD ["./run-app"]
+
 
 CMD ["./run-app"]

@@ -21,7 +21,7 @@ func main() {
 	defer stop()
 	key := os.Getenv("TG_TOKEN")
 	connStr := os.Getenv("DB_DSN")
-	m, err := migrate.New("file://migrations", connStr)
+	m, err := migrate.New("file:///app/migrations", connStr)
 	if err != nil {
 		log.Fatal(err)
 	}
