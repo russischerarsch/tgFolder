@@ -3,14 +3,14 @@ package domain
 import "time"
 
 type User struct {
-	ID          int64
-	Telegram_id int64
+	ID          int
+	Telegram_id int
 	Name        string
 	CreatedAt   time.Time
 }
 
 type Folder struct {
-	ID     int64
-	UserID int64
+	ID     int
+	UserID int
 	Name   string
 }

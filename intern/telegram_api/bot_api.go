@@ -3,12 +3,18 @@ package telegramapi
 import (
 	"context"
 	"errors"
+	"fmt"
+	"log"
 	"strings"
 	"tgFolder/intern/domain"
 	"time"
 
 	"gopkg.in/telebot.v3"
 	botapi "gopkg.in/telebot.v3"
+)
+
+const (
+	askFolderNameText = "Введи название папки"
 )
 
 type ServiceInterface interface {
@@ -33,24 +39,40 @@ func NewBot(service ServiceInterface, token string) (*Bot, error) {
 	return &Bot{Service: service, TelegramAPI: b}, nil
 }
 
-func (b *Bot) RegisterHandlers(bot Bot) {
+func (b *Bot) RegisterHandlers() {
+	err := b.TelegramAPI.SetCommands([]telebot.Command{
+		{Text: "start", Description: "Запустить бота"},
+		{Text: "folders", Description: "Мои папки"},
+		{Text: "create", Description: "Создать папку"},
+		{Text: "assign", Description: "Определить сообщение в папку"},
+	})
+	if err != nil {
+		log.Printf("set commands: %v", err)
+	}
 	b.TelegramAPI.Handle("/start", b.startChat)
+	b.TelegramAPI.Handle("/folders", b.handleFolders)
+	// b.TelegramAPI.Handle("/assign", b.PutMessage)
+	b.TelegramAPI.Handle("/create", b.askFolderName)
 
 	b.TelegramAPI.Handle(telebot.OnText, func(c telebot.Context) error {
 		text := c.Text()
 		if strings.HasPrefix(text, "/") {
 			return nil
 		}
+		if reply := c.Message().ReplyTo; reply != nil && reply.Text == askFolderNameText {
+			return b.CreateFolder(c)
+		}
 		switch text {
-		case "папки":
+		case "folders":
 			c.Send("Вот твои папки...")
-
-		case "определить сообщение в папку":
+			return b.handleFolders(c)
+		case "assign":
 			return c.Send("В какую папку хочешь поместить сообщение")
-		case "переименовать":
+		case "rename":
 			return c.Send("Я бот для хранения файлов по папкам")
-		case "создать":
-		case "удалить":
+		case "create":
+			return b.askFolderName(c)
+		case "delete":
 		default:
 			return c.Send("Очень приятно, но мне нужна команда")
 		}
@@ -68,24 +90,51 @@ func (b *Bot) startChat(c telebot.Context) error {
 		return c.Send("Произошла непредвиденная поломка. Передай админу(ссылка в шапке) текст ошибки: " + err.Error())
 	}
 
-	menu := &botapi.ReplyMarkup{ResizeKeyboard: true}
-	btList := menu.Text("папки")
-	btPut := menu.Text("определить сообщение в папку")
-	btSet := menu.Text("переименовать")
-	btNew := menu.Text("создать")
-	btRm := menu.Text("удалить")
-
-	menu.Reply(
-		menu.Row(btList),
-		menu.Row(btPut),
-		menu.Row(btNew, btSet, btRm),
-	)
 	if err != nil {
 		if errors.Is(err, domain.ErrAlreadyExists) {
-			return c.Send("Ты уже зарегистрирован!", menu)
+			return c.Send("Ты уже зарегистрирован!")
 		}
 		return c.Send("Произошла непредвиденная поломка. Передай админу(ссылка в шапке) текст ошибки: " + err.Error())
 	}
 
-	return c.Send("Привет! Я сортировщик твоего мусора. Выбери команду\n", menu)
+	return c.Send("Привет! Я сортировщик твоего мусора. Выбери команду\n")
+}
+
+func (b *Bot) CreateFolder(c telebot.Context) error {
+	ctx := context.Background()
+	if err := b.Service.CreateFolder(ctx, int(c.Sender().ID), c.Message().Text); err != nil {
+		log.Printf("create folder, %v", err)
+		return c.Send("Произошла непредвиденная поломка. Передай админу(ссылка в шапке) текст ошибки: " + err.Error())
+	}
+	return c.Send("Папка была успешно создана")
+}
+
+//	func (b *Bot) PutMessage(c telebot.Context) error {
+//		ctx := context.Background()
+//		b.Service.PutMessage(ctx, int(c.Sender().ID), int(c.Chat().ID), c.Message().ID, c.Message().Text)
+//	}
+func (b *Bot) askFolderName(c telebot.Context) error {
+	return c.Send(askFolderNameText, &telebot.ReplyMarkup{ForceReply: true})
+}
+func (b *Bot) handleFolders(c telebot.Context) error {
+	ctx := context.Background()
+	folders, err := b.Service.GetFolders(ctx, int(c.Sender().ID))
+	if err != nil {
+		log.Printf("get folders, %v", err)
+		return c.Send("Произошла непредвиденная поломка. Передай админу(ссылка в шапке) текст ошибки: " + err.Error())
+	}
+
+	if len(folders) == 0 {
+		return c.Send("У тебя пока нет папок")
+	}
+
+	markup := &telebot.ReplyMarkup{}
+	var rows []telebot.Row
+	for _, f := range folders {
+		btn := markup.Data(f.Name, "folder", fmt.Sprint(f.ID))
+		rows = append(rows, markup.Row(btn))
+	}
+	markup.Inline(rows...)
+
+	return c.Send("Вот твои папки:", markup)
 }
