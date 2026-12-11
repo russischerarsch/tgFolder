@@ -9,14 +9,13 @@ RUN go build -v -o /run-app .
 
 FROM debian:bookworm
 
-# The base image has no CA bundle, which outbound HTTPS needs
 RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates \
     && rm -rf /var/lib/apt/lists/*
 
-COPY --from=builder /run-app /usr/local/bin/
+COPY --from=builder /run-app /app/run-app
 
-COPY --from=builder /usr/src/app/migrations /migrations
+COPY --from=builder /usr/src/app/migrations /app/migrations
 
-WORKDIR /
+WORKDIR /app
 
-CMD ["run-app"]
+CMD ["./run-app"]
