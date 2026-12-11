@@ -2,9 +2,10 @@ package main
 
 import (
 	"context"
-	"fmt"
 	"log"
 	"os"
+	"os/signal"
+	"syscall"
 	dbconn "tgFolder/intern/db_conn"
 	"tgFolder/intern/repository"
 	"tgFolder/intern/service"
@@ -16,19 +17,20 @@ import (
 )
 
 func main() {
-	ctx := context.Background()
+	signal, stop := signal.NotifyContext(context.Background(), os.Interrupt, syscall.SIGTERM)
+	defer stop()
 	key := os.Getenv("TG_TOKEN")
-	connStr := os.Getenv("CONN_STR")
+	connStr := os.Getenv("DB_DSN")
 	m, err := migrate.New("file://migrations", connStr)
 	if err != nil {
 		log.Fatal(err)
 	}
-	defer m.Close()
 
 	if err := m.Up(); err != nil && err != migrate.ErrNoChange {
 		log.Fatal(err)
 	}
-	pool, err := dbconn.NewConnection(ctx, connStr)
+	m.Close()
+	pool, err := dbconn.NewConnection(signal, connStr)
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -40,6 +42,12 @@ func main() {
 		log.Fatal(err)
 	}
 	bot.RegisterHandlers()
-	bot.TelegramAPI.Start()
-	fmt.Println("bot successfully started")
+	go bot.TelegramAPI.Start()
+	log.Printf("bot successfully started")
+
+	<-signal.Done()
+	stop()
+	log.Printf("stop signal recieved")
+
+	bot.TelegramAPI.Stop()
 }

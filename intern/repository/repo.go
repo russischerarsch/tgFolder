@@ -10,15 +10,15 @@ import (
 	"github.com/jackc/pgx/v5/pgxpool"
 )
 
-type repoDB struct {
+type repository struct {
 	db *pgxpool.Pool
 }
 
-func NewRepository(db *pgxpool.Pool) *repoDB {
-	return &repoDB{db: db}
+func NewRepository(db *pgxpool.Pool) *repository {
+	return &repository{db: db}
 }
 
-func (r *repoDB) CreateUser(ctx context.Context, u domain.User) error {
+func (r *repository) CreateUser(ctx context.Context, u domain.User) error {
 	query := `
 	INSERT INTO users(telegram_id, name, created_at)
 	VALUES($1, $2, $3)
@@ -32,4 +32,7 @@ func (r *repoDB) CreateUser(ctx context.Context, u domain.User) error {
 	}
 
 	return nil
+}
+func (r *repository) PutMessage(ctx context.Context, userID, chatID, messageID int, folderName string) error {
+
 }

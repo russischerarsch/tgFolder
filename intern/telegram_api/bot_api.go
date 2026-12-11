@@ -66,7 +66,7 @@ func (b *Bot) startChat(c telebot.Context) error {
 
 	menu := &botapi.ReplyMarkup{ResizeKeyboard: true}
 	btList := menu.Text("папки")
-	btPut := menu.Text("поместить сообщение")
+	btPut := menu.Text("определить сообщение в папку")
 	btSet := menu.Text("переименовать")
 	btNew := menu.Text("создать")
 	btRm := menu.Text("удалить")
