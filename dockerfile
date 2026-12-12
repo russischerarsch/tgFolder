@@ -1,18 +1,22 @@
-ARG GO_VERSION=1
-FROM golang:${GO_VERSION}-bookworm as builder
+FROM golang:1.26-alpine AS builder
 
-WORKDIR /usr/src/app
+WORKDIR /app
+
 COPY go.mod go.sum ./
-RUN go mod download && go mod verify
+RUN go mod download
+
 COPY . .
-RUN go build -v -o /run-app .
 
+RUN CGO_ENABLED=0 GOOS=linux go build -ldflags="-s -w" -o /bin/bot .
 
-FROM debian:bookworm
+FROM alpine:3.20
 
-# The base image has no CA bundle, which outbound HTTPS needs
-RUN apt-get update && apt-get install -y --no-install-recommends ca-certificates \
-    && rm -rf /var/lib/apt/lists/*
+RUN apk add --no-cache ca-certificates tzdata
 
-COPY --from=builder /run-app /usr/local/bin/
-CMD ["run-app"]
+WORKDIR /app
+COPY --from=builder /bin/bot /app/bot
+COPY --from=builder /app/migrations /app/migrations
+
+USER nobody
+
+CMD ["/app/bot"]
