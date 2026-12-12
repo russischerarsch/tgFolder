@@ -8,9 +8,10 @@ import (
 
 type RepoInterface interface {
 	CreateUser(ctx context.Context, u domain.User) error
-	PutMessage(ctx context.Context, userID, chatID, messageID, folderID int) error
+	PutMessage(ctx context.Context, userID, chatID, messageID int, name string) error
 	CreateFolder(ctx context.Context, userID int, name string) error
 	GetFolders(ctx context.Context, userID int) ([]domain.Folder, error)
+	GetItems(ctx context.Context, userID int, FolderName string) ([]domain.Item, error)
 }
 
 type Service struct {
@@ -41,8 +42,8 @@ func (s *Service) CreateUser(ctx context.Context, telegramID int, name string) e
 	}
 	return nil
 }
-func (s *Service) PutMessage(ctx context.Context, userID, chatID, messageID, folderID int) error {
-	err := s.repo.PutMessage(ctx, userID, chatID, messageID, folderID)
+func (s *Service) PutMessage(ctx context.Context, userID, chatID, messageID int, name string) error {
+	err := s.repo.PutMessage(ctx, userID, chatID, messageID, name)
 	return err
 }
 
@@ -60,4 +61,15 @@ func (s *Service) GetFolders(ctx context.Context, userID int) ([]domain.Folder, 
 		return nil, err
 	}
 	return folders, nil
+}
+
+func (s *Service) GetItems(ctx context.Context, userID int, FolderName string) ([]domain.Item, error) {
+	if FolderName == "" {
+		return nil, domain.ErrNoName
+	}
+	items, err := s.repo.GetItems(ctx, userID, FolderName)
+	if err != nil {
+		return nil, err
+	}
+	return items, nil
 }
