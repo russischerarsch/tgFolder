@@ -38,12 +38,12 @@ func (r *repository) CreateUser(ctx context.Context, u domain.User) error {
 
 	return nil
 }
-func (r *repository) PutMessage(ctx context.Context, userID, chatID, messageID int, name string) error {
+func (r *repository) PutMessage(ctx context.Context, userID, chatID, messageID, folderID int) error {
 	query := `
-	INSERT INTO items (user_id, chat_id, message_id, folder_name)
+	INSERT INTO items (user_id, chat_id, message_id, folder_id)
 	VALUES ($1, $2, $3, $4)
 	`
-	_, err := r.db.Exec(ctx, query, userID, chatID, messageID, name)
+	_, err := r.db.Exec(ctx, query, userID, chatID, messageID, folderID)
 	return err
 }
 
@@ -77,28 +77,4 @@ func (r *repository) GetFolders(ctx context.Context, userID int) ([]domain.Folde
 
 	}
 	return folders, nil
-}
-
-func (r *repository) GetItems(ctx context.Context, userID int, FolderName string) ([]domain.Item, error) {
-
-	query := `
-	SELECT id, chat_id, message_id FROM items
-	WHERE user_id = $1 AND folder_name = $2
-	`
-	rows, err := r.db.Query(ctx, query, userID, FolderName)
-	if err != nil {
-		if errors.Is(err, pgx.ErrNoRows) {
-			return nil, domain.ErrNotFound
-		}
-		return nil, err
-	}
-	var items []domain.Item
-	for rows.Next() {
-		var item domain.Item
-
-		rows.Scan(&item.ID, &item.ChatID, &item.MessageID)
-		items = append(items, item)
-
-	}
-	return items, nil
 }

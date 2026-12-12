@@ -14,10 +14,3 @@ type Folder struct {
 	UserID int
 	Name   string
 }
-
-type Item struct {
-	ID        int
-	UserID    int
-	ChatID    int
-	MessageID int
-}
